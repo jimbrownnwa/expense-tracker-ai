@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useExpenses } from '@/lib/expenses-context';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, formatDate } from '@/lib/utils';
 import SummaryCard from '@/components/SummaryCard';
 import { CategoryPieChart, MonthlyBarChart } from '@/components/Charts';
+import { CategoryBadge } from '@/components/CategoryBadge';
 
 function DollarIcon() {
   return (
@@ -44,8 +46,9 @@ function TagIcon() {
 }
 
 export default function Home() {
-  const { getSummary } = useExpenses();
+  const { expenses, getSummary } = useExpenses();
   const summary = getSummary();
+  const recentExpenses = [...expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 
   const topCategoryValue = summary.topCategory
     ? `${summary.topCategory.category} · ${formatCurrency(summary.topCategory.amount)}`
@@ -86,6 +89,35 @@ export default function Home() {
           <h2 className="text-lg font-semibold mb-4">Monthly Trend</h2>
           <MonthlyBarChart data={summary.monthlyTrend} />
         </div>
+      </div>
+      <div className="bg-[#171717] border border-[#262626] rounded-xl p-6 mt-6">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-lg font-semibold">Recent Expenses</h2>
+          <Link href="/expenses" className="text-sm text-[#14b8a6] hover:text-[#0d9488]">
+            View All →
+          </Link>
+        </div>
+        {recentExpenses.length === 0 ? (
+          <p className="text-[#a3a3a3] text-center py-8">No expenses yet. Add your first expense!</p>
+        ) : (
+          <ul>
+            {recentExpenses.map((expense, index) => (
+              <li
+                key={expense.id}
+                className={`flex items-center justify-between py-3${index > 0 ? ' border-t border-[#262626]' : ''}`}
+              >
+                <div className="flex items-center gap-3">
+                  <CategoryBadge category={expense.category} />
+                  <div>
+                    <p className="text-sm text-[#fafafa]">{expense.description}</p>
+                    <p className="text-xs text-[#a3a3a3]">{formatDate(expense.date)}</p>
+                  </div>
+                </div>
+                <span className="text-sm font-medium text-[#fafafa]">{formatCurrency(expense.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </main>
   );
