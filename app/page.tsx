@@ -1,9 +1,81 @@
-"use client";
+'use client';
+
+import { useExpenses } from '@/lib/expenses-context';
+import { formatCurrency } from '@/lib/utils';
+import SummaryCard from '@/components/SummaryCard';
+
+function DollarIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 6v12M9 9.5c0-1.1.9-2 2-2h2a2 2 0 0 1 0 4h-2a2 2 0 0 0 0 4h2a2 2 0 0 0 2-2" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+  );
+}
+
+function TrendingUpIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+      <polyline points="16 7 22 7 22 13" />
+    </svg>
+  );
+}
+
+function TagIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+      <line x1="7" y1="7" x2="7.01" y2="7" />
+    </svg>
+  );
+}
 
 export default function Home() {
+  const { getSummary } = useExpenses();
+  const summary = getSummary();
+
+  const topCategoryValue = summary.topCategory
+    ? `${summary.topCategory.category} · ${formatCurrency(summary.topCategory.amount)}`
+    : 'No data';
+
   return (
-    <main className="flex flex-1 items-center justify-center">
-      <h1 className="text-4xl font-bold text-text-primary">Expense Tracker</h1>
+    <main className="flex-1 p-6">
+      <h1 className="text-2xl font-bold text-[#fafafa]">Dashboard</h1>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <SummaryCard
+          title="Total Spending"
+          value={formatCurrency(summary.total)}
+          icon={<DollarIcon />}
+        />
+        <SummaryCard
+          title="This Month"
+          value={formatCurrency(summary.monthlyTotal)}
+          icon={<CalendarIcon />}
+        />
+        <SummaryCard
+          title="Daily Average"
+          value={formatCurrency(summary.dailyAverage)}
+          icon={<TrendingUpIcon />}
+        />
+        <SummaryCard
+          title="Top Category"
+          value={summary.topCategory ? summary.topCategory.category : 'No data'}
+          subtitle={summary.topCategory ? formatCurrency(summary.topCategory.amount) : undefined}
+          icon={<TagIcon />}
+        />
+      </div>
     </main>
   );
 }
