@@ -3,6 +3,7 @@
 import { useExpenses } from '@/lib/expenses-context';
 import { formatCurrency } from '@/lib/utils';
 import SummaryCard from '@/components/SummaryCard';
+import { CategoryPieChart, MonthlyBarChart } from '@/components/Charts';
 
 function DollarIcon() {
   return (
@@ -75,6 +76,16 @@ export default function Home() {
           subtitle={summary.topCategory ? formatCurrency(summary.topCategory.amount) : undefined}
           icon={<TagIcon />}
         />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+        <div className="bg-[#171717] border border-[#262626] rounded-xl p-6">
+          <h2 className="text-lg font-semibold mb-4">Spending by Category</h2>
+          <CategoryPieChart data={summary.byCategory} />
+        </div>
+        <div className="bg-[#171717] border border-[#262626] rounded-xl p-6">
+          <h2 className="text-lg font-semibold mb-4">Monthly Trend</h2>
+          <MonthlyBarChart data={summary.monthlyTrend} />
+        </div>
       </div>
     </main>
   );
