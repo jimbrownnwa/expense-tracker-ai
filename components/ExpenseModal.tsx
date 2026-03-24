@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORIES } from '@/lib/constants';
+import { PRESET_COLORS } from '@/lib/constants';
 import { Category, Expense } from '@/lib/types';
+import { useExpenses } from '@/lib/expenses-context';
 
 interface ExpenseModalProps {
   open: boolean;
@@ -12,13 +13,21 @@ interface ExpenseModalProps {
 }
 
 export default function ExpenseModal({ open, onClose, expense, onSave }: ExpenseModalProps) {
+  const { categories, addCategory } = useExpenses();
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<Category>('Food');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Inline add-category state
+  const [showAddCategory, setShowAddCategory] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatColor, setNewCatColor] = useState(PRESET_COLORS[0]);
+  const [catError, setCatError] = useState('');
+
   const amountRef = useRef<HTMLInputElement>(null);
+  const newCatRef = useRef<HTMLInputElement>(null);
 
   // Reset/pre-fill form when modal opens or expense changes
   useEffect(() => {
@@ -37,12 +46,14 @@ export default function ExpenseModal({ open, onClose, expense, onSave }: Expense
     }
 
     setErrors({});
+    setShowAddCategory(false);
+    setNewCatName('');
+    setCatError('');
   }, [open, expense]);
 
   // Auto-focus amount field when opened
   useEffect(() => {
     if (open) {
-      // Small delay to ensure the DOM is ready
       const timer = setTimeout(() => {
         amountRef.current?.focus();
       }, 50);
@@ -50,19 +61,33 @@ export default function ExpenseModal({ open, onClose, expense, onSave }: Expense
     }
   }, [open]);
 
+  // Focus new category input when expanded
+  useEffect(() => {
+    if (showAddCategory) {
+      const timer = setTimeout(() => {
+        newCatRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [showAddCategory]);
+
   // Close on Escape key
   useEffect(() => {
     if (!open) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        if (showAddCategory) {
+          setShowAddCategory(false);
+        } else {
+          onClose();
+        }
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, showAddCategory]);
 
   if (!open) return null;
 
@@ -99,6 +124,24 @@ export default function ExpenseModal({ open, onClose, expense, onSave }: Expense
     });
 
     onClose();
+  };
+
+  const handleAddCategory = () => {
+    const trimmed = newCatName.trim();
+    if (!trimmed) {
+      setCatError('Enter a name');
+      return;
+    }
+    if (categories.some(c => c.value.toLowerCase() === trimmed.toLowerCase())) {
+      setCatError('Category already exists');
+      return;
+    }
+
+    addCategory({ value: trimmed, label: trimmed, color: newCatColor });
+    setCategory(trimmed);
+    setShowAddCategory(false);
+    setNewCatName('');
+    setCatError('');
   };
 
   const inputClassName =
@@ -144,17 +187,75 @@ export default function ExpenseModal({ open, onClose, expense, onSave }: Expense
             {/* Category */}
             <div>
               <label className="block text-sm text-[#a3a3a3] mb-1">Category</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as Category)}
-                className={inputClassName}
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2">
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={`${inputClassName} flex-1`}
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowAddCategory(!showAddCategory)}
+                  className="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg border border-[#262626] bg-[#0a0a0a] text-[#a3a3a3] hover:text-[#14b8a6] hover:border-[#14b8a6] transition-colors"
+                  title="Add new category"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Inline add category form */}
+              {showAddCategory && (
+                <div className="mt-2 p-3 rounded-lg border border-[#262626] bg-[#0a0a0a]">
+                  <div className="flex items-center gap-2 mb-2">
+                    <input
+                      ref={newCatRef}
+                      type="text"
+                      value={newCatName}
+                      onChange={(e) => { setNewCatName(e.target.value); setCatError(''); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddCategory(); } }}
+                      placeholder="Category name"
+                      className="flex-1 bg-[#171717] border border-[#262626] rounded-lg px-3 py-1.5 text-sm text-[#fafafa] placeholder-[#6b7280] focus:outline-none focus:border-[#404040]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCategory}
+                      className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#14b8a6] hover:bg-[#0d9488] text-white transition-colors"
+                    >
+                      Add
+                    </button>
+                  </div>
+
+                  {/* Color picker */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => setNewCatColor(color)}
+                        className="w-6 h-6 rounded-full border-2 transition-transform"
+                        style={{
+                          backgroundColor: color,
+                          borderColor: newCatColor === color ? '#fafafa' : 'transparent',
+                          transform: newCatColor === color ? 'scale(1.15)' : 'scale(1)',
+                        }}
+                        title={color}
+                      />
+                    ))}
+                  </div>
+
+                  {catError && (
+                    <p className="text-xs text-[#ef4444] mt-1.5">{catError}</p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Description */}

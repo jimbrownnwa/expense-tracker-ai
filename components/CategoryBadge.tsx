@@ -1,7 +1,10 @@
+'use client';
+
 import { Category } from '@/lib/types';
-import { getCategoryColor } from '@/lib/constants';
+import { useExpenses } from '@/lib/expenses-context';
 
 export function CategoryBadge({ category }: { category: Category }) {
+  const { getCategoryColor } = useExpenses();
   const color = getCategoryColor(category);
   return (
     <span

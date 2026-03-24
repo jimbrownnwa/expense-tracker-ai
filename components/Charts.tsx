@@ -14,7 +14,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Category } from '@/lib/types';
-import { getCategoryColor } from '@/lib/constants';
+import { useExpenses } from '@/lib/expenses-context';
 import { formatCurrency, getMonthLabel } from '@/lib/utils';
 
 function EmptyState() {
@@ -50,6 +50,7 @@ export function CategoryPieChart({
 }: {
   data: { category: Category; amount: number }[];
 }) {
+  const { getCategoryColor } = useExpenses();
   const hasData = data.length > 0 && data.some((d) => d.amount > 0);
 
   if (!hasData) {

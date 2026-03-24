@@ -1,4 +1,10 @@
-export type Category = 'Food' | 'Transportation' | 'Entertainment' | 'Shopping' | 'Bills' | 'Other';
+export type Category = string;
+
+export interface CategoryDefinition {
+  value: string;
+  label: string;
+  color: string;
+}
 
 export interface Expense {
   id: string;

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ExpenseFilters } from '@/lib/types';
-import { CATEGORIES } from '@/lib/constants';
+import { useExpenses } from '@/lib/expenses-context';
 
 interface FilterBarProps {
   filters: ExpenseFilters;
@@ -10,6 +10,7 @@ interface FilterBarProps {
 }
 
 export default function FilterBar({ filters, onFiltersChange }: FilterBarProps) {
+  const { categories } = useExpenses();
   const [searchInput, setSearchInput] = useState(filters.search ?? '');
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function FilterBar({ filters, onFiltersChange }: FilterBarProps) 
         className="bg-[#171717] border border-[#262626] rounded-lg px-3 py-2 text-sm text-[#fafafa]"
       >
         <option value="All">All Categories</option>
-        {CATEGORIES.map((cat) => (
+        {categories.map((cat) => (
           <option key={cat.value} value={cat.value}>
             {cat.label}
           </option>
